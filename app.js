@@ -61,15 +61,32 @@ function sendResource(addr, res, http) {
     return;
   }
 
-  http.get(addr, response => {
-    res.type('text/plain');
-    response.on('data', chunk => {
-      res.write(chunk);
+  if (addr.startsWith('http://')) {
+    http.get(addr, response => {
+      res.type('text/plain');
+      response.on('data', chunk => {
+        res.write(chunk);
+      });
+      response.on('end', () => {
+        res.end();
+      });
+    }).on('error', () => {
+      res.status(500).type('text/plain').send('');
     });
-    response.on('end', () => {
-      res.end();
-    });
-  }).on('error', () => {
-    res.status(500).type('text/plain').send('');
-  });
+    return;
+  }
+
+  if (addr.startsWith('https://')) {
+    fetch(addr)
+      .then(response => response.text())
+      .then(text => {
+        res.type('text/plain').send(text);
+      })
+      .catch(() => {
+        res.status(500).type('text/plain').send('');
+      });
+    return;
+  }
+
+  res.status(400).type('text/plain').send('');
 }
